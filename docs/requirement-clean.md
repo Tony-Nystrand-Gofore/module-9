@@ -1,12 +1,14 @@
 Budget categories — expense tracker feature request
 
-Background: Team currently tracks budgets manually in spreadsheets. For reference, here is their actual spending data from the past two months:
+Passing this on from the team. They need budget category support added to the expense tracker.
+
+Background: Team currently tracks budgets manually in spreadsheets. For reference:
 
 Category    | Monthly limit | Jan actual | Feb actual
 ------------|---------------|------------|----------
-Item1       | €xxx          | €xxx.xx    | €xxx.xx
-Item2       | €xxx          | €xxx.xx    | €xxx.xx
-Item3       | €xxx          | €xxx.xx    | €xxx.xx
+Item1       | number        | number     | number
+Item2       | number        | number     | number
+Item3       | number        | number     | number
 
 Requirements:
 - Users can create named budget categories
