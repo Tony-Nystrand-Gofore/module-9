@@ -1,16 +1,19 @@
-import { Expense } from '../types';
+import { Category, Expense } from '../types';
 
 interface Props {
   expenses: Expense[];
+  categories: Category[];
+  onEdit: (expense: Expense) => void;
   onDelete: (id: number) => void;
 }
 
-export function ExpenseList({ expenses, onDelete }: Props) {
+export function ExpenseList({ expenses, categories, onEdit, onDelete }: Props) {
   if (expenses.length === 0) {
     return <p style={{ color: '#6b7280' }}>No expenses yet.</p>;
   }
 
   const total = expenses.reduce((sum, e) => sum + e.amount, 0);
+  const categoryNames = new Map(categories.map((c) => [c.id, c.name]));
 
   return (
     <div>
@@ -19,6 +22,7 @@ export function ExpenseList({ expenses, onDelete }: Props) {
           <tr style={{ borderBottom: '2px solid #e5e7eb', textAlign: 'left' }}>
             <th style={{ padding: '0.5rem 0' }}>Date</th>
             <th style={{ padding: '0.5rem 0' }}>Description</th>
+            <th style={{ padding: '0.5rem 0' }}>Category</th>
             <th style={{ padding: '0.5rem 0', textAlign: 'right' }}>Amount</th>
             <th style={{ padding: '0.5rem 0' }}></th>
           </tr>
@@ -28,10 +32,21 @@ export function ExpenseList({ expenses, onDelete }: Props) {
             <tr key={expense.id} style={{ borderBottom: '1px solid #f3f4f6' }}>
               <td style={{ padding: '0.5rem 0', color: '#6b7280', fontSize: '0.875rem' }}>{expense.date}</td>
               <td style={{ padding: '0.5rem 0' }}>{expense.description}</td>
+              <td style={{ padding: '0.5rem 0' }}>
+                {expense.category_id === null ? '' : categoryNames.get(expense.category_id)}
+              </td>
               <td style={{ padding: '0.5rem 0', textAlign: 'right' }}>€{expense.amount.toFixed(2)}</td>
               <td style={{ padding: '0.5rem 0', textAlign: 'right' }}>
                 <button
+                  onClick={() => onEdit(expense)}
+                  aria-label={`Edit expense ${expense.description}`}
+                  style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: '0.875rem' }}
+                >
+                  Edit
+                </button>
+                <button
                   onClick={() => onDelete(expense.id)}
+                  aria-label={`Delete expense ${expense.description}`}
                   style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', fontSize: '0.875rem' }}
                 >
                   Delete

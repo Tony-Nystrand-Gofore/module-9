@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach } from 'vitest';
 import request from 'supertest';
 import { app } from '../src/index';
 import { useLoopbackServer } from './helpers/loopbackServer';
-import { expenseStore } from '../src/store';
+import { categoryStore, expenseStore } from '../src/store';
 
 const server = useLoopbackServer(app);
 
@@ -111,5 +111,80 @@ describe('DELETE /expenses/:id', () => {
   it('returns 404 when the expense does not exist', async () => {
     const res = await request(server()).delete('/expenses/99999');
     expect(res.status).toBe(404);
+  });
+});
+
+const lunch = { description: 'Lunch', amount: 12.5, date: '2024-03-01' };
+
+describe('category_id on POST and PUT', () => {
+  async function send(method: 'post' | 'put', body: object) {
+    if (method === 'post') return request(server()).post('/expenses').send(body);
+    const { id } = expenseStore.create(lunch);
+    return request(server()).put(`/expenses/${id}`).send(body);
+  }
+
+  describe.each(['post', 'put'] as const)('%s', (method) => {
+    const ok = method === 'post' ? 201 : 200;
+
+    it('accepts an existing category, null, or no category', async () => {
+      const food = categoryStore.create({ name: 'Food', monthly_limit: 100 });
+
+      for (const [extra, expected] of [
+        [{ category_id: food.id }, food.id],
+        [{ category_id: null }, null],
+        [{}, null],
+      ] as const) {
+        const res = await send(method, { ...lunch, ...extra });
+        expect(res.status).toBe(ok);
+        expect(res.body.category_id).toBe(expected);
+      }
+    });
+
+    it('rejects an unknown or non-numeric category', async () => {
+      const food = categoryStore.create({ name: 'Food', monthly_limit: 100 });
+
+      for (const category_id of [999, String(food.id), true]) {
+        const res = await send(method, { ...lunch, category_id });
+        expect(res.status).toBe(400);
+        expect(res.body.error).toMatch(/category_id/);
+      }
+    });
+  });
+});
+
+describe('PUT /expenses/:id', () => {
+  it('saves the changes, clears an omitted category and keeps id and created_at', async () => {
+    const food = categoryStore.create({ name: 'Food', monthly_limit: 100 });
+    const original = expenseStore.create({ ...lunch, category_id: food.id });
+
+    const res = await request(server())
+      .put(`/expenses/${original.id}`)
+      .send({ description: 'Dinner', amount: 20, date: '2024-03-02', id: 99, created_at: 'changed' });
+
+    const expected = {
+      id: original.id,
+      description: 'Dinner',
+      amount: 20,
+      date: '2024-03-02',
+      created_at: original.created_at,
+      category_id: null,
+    };
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual(expected);
+    expect(expenseStore.getAll()).toEqual([expected]);
+  });
+
+  it('returns 400 for an invalid body and leaves the expense unchanged', async () => {
+    const original = expenseStore.create(lunch);
+
+    const res = await request(server()).put(`/expenses/${original.id}`).send({ ...lunch, amount: 'ten' });
+
+    expect(res.status).toBe(400);
+    expect(expenseStore.findById(original.id)).toEqual(original);
+  });
+
+  it('returns 400 for an invalid id and 404 for an unknown one', async () => {
+    expect((await request(server()).put('/expenses/1abc').send(lunch)).status).toBe(400);
+    expect((await request(server()).put('/expenses/99999').send(lunch)).status).toBe(404);
   });
 });
